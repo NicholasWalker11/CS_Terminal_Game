@@ -5,7 +5,7 @@ namespace Blackjack.Models
         private Deck deck;
         private Hand playerHand;
         private Hand dealerHand;
-        private int playerBalance;
+        private int playerHealth;
         private int currentBet;
         private int insuranceBet;
 
@@ -15,17 +15,17 @@ namespace Blackjack.Models
             deck.Shuffle();
             playerHand = new Hand();
             dealerHand = new Hand();
-            playerBalance = 1000;
+            playerHealth = 1000;
         }
 
-        public int GetBalance()
+        public int GetHealth()
         {
-            return playerBalance;
+            return playerHealth;
         }
 
         public bool PlaceBet(int amount)
         {
-            if (amount <= 0 || amount > playerBalance)
+            if (amount <= 0 || amount > playerHealth)
             {
                 return false;
             }
@@ -42,9 +42,9 @@ namespace Blackjack.Models
         public bool PlaceInsurance()
         {
             int insuranceCost = currentBet / 2;
-            int availableBalance = playerBalance - currentBet;
+            int availableHealth = playerHealth - currentBet;
 
-            if (availableBalance < insuranceCost)
+            if (availableHealth < insuranceCost)
             {
                 return false;
             }
@@ -65,14 +65,14 @@ namespace Blackjack.Models
                 if (DealerHasBlackjack())
                 {
                     int payout = insuranceBet * 2;
-                    playerBalance += payout;
-                    Console.WriteLine($"Dealer had blackjack. Your insurance bet wins you {payout} chips!");
+                    playerHealth += payout;
+                    Console.WriteLine($"Dealer had blackjack. Your insurance bet wins you {payout} HP!");
                 }
 
                 else 
                 {
-                    playerBalance -= insuranceBet;
-                    Console.WriteLine($"Dealer didn't have blackjack. Your insurance bet fails. You lose {insuranceBet} chips.");
+                    playerHealth -= insuranceBet;
+                    Console.WriteLine($"Dealer didn't have blackjack. Your insurance bet fails. You lose {insuranceBet} HP.");
                 }
 
                 insuranceBet = 0;
@@ -112,23 +112,23 @@ namespace Blackjack.Models
 
             if (playerTotal > 21)
             {
-                result = "You busted. Dealer wins.";
-                playerBalance = Math.Max(0, playerBalance - currentBet);
+                result = "You busted. Dealer wins. -" + currentBet + " HP";
+                playerHealth = Math.Max(0, playerHealth - currentBet);
             }
             else if (dealerTotal > 21)
             {
-                result = "Dealer busted. You win!";
-                playerBalance += currentBet;
+                result = "Dealer busted. You win! +" + currentBet + " HP";
+                playerHealth += currentBet;
             }
             else if (playerTotal > dealerTotal)
             {
-                result = "You win!";
-                playerBalance += currentBet;
+                result = "You win! +" + currentBet + " HP";
+                playerHealth += currentBet;
             }
             else if (dealerTotal > playerTotal)
             {
-                result = "Dealer wins.";
-                playerBalance = Math.Max(0, playerBalance - currentBet);
+                result = "Dealer wins. -" + currentBet + " HP";
+                playerHealth = Math.Max(0, playerHealth - currentBet);
             }
             else
             {

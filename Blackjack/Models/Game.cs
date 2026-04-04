@@ -18,6 +18,15 @@ namespace Blackjack.Models
             playerHealth = 1000;
         }
 
+        public Game(int startingHealth)
+        {
+            deck = new Deck();
+            deck.Shuffle();
+            playerHand = new Hand();
+            dealerHand = new Hand();
+            playerHealth = startingHealth;
+        }
+
         public int GetHealth()
         {
             return playerHealth;

@@ -22,10 +22,17 @@ namespace Blackjack
         private PictureBox picPokerChip = null!;
         private PictureBox picDeck = null!;
         private PictureBox picJoker = null!;
+        private Button btnSettings = null!;
+        
+        // Settings
+        private bool isMusicEnabled = true;
+        private int startingHealth = 1000;
+        private bool isJokerDialogueEnabled = true;
+        private bool isInActiveHand = false;
 
         public MainForm()
         {
-            game = new Game();
+            game = new Game(startingHealth);
             
             InitializeComponent();
 
@@ -65,6 +72,20 @@ namespace Blackjack
             lblBet.Size = new Size(250, 30);
             lblBet.Font = new Font("Terminal", 14, FontStyle.Bold);
             this.Controls.Add(lblBet);
+
+            btnSettings = new Button();
+            btnSettings.Text = "⚙️ Settings";
+            btnSettings.Location = new Point(20, 100);
+            btnSettings.Size = new Size(150, 35);
+            btnSettings.Font = new Font("Terminal", 10, FontStyle.Bold);
+            btnSettings.FlatStyle = FlatStyle.Flat;
+            btnSettings.FlatAppearance.BorderColor = Color.Black;
+            btnSettings.FlatAppearance.BorderSize = 1;
+            btnSettings.TabIndex = 5;
+            btnSettings.Click += BtnSettings_Click;
+            btnSettings.GotFocus += Button_GotFocus;
+            btnSettings.LostFocus += Button_LostFocus;
+            this.Controls.Add(btnSettings);
 
             lblDealerCards = new Label();
             lblDealerCards.Text = $"Dealer Inventory: ";
@@ -221,11 +242,46 @@ namespace Blackjack
                 picPokerChip.Visible = true;
                 btnDeal.Enabled = true;
                 btnPlaceBet.Enabled = false;
+                isInActiveHand = true;
             }
 
             else
             {
                 MessageBox.Show("Invalid bet amount or insufficient health");
+            }
+        }
+
+        private void BtnSettings_Click(object? sender, EventArgs e)
+        {
+            SettingsForm settingsForm = new SettingsForm(isMusicEnabled, startingHealth, isJokerDialogueEnabled, isInActiveHand);
+            
+            if (settingsForm.ShowDialog() == DialogResult.OK)
+            {
+                // Apply music setting
+                if (settingsForm.IsMusicEnabled && !isMusicEnabled)
+                {
+                    backgroundMusic?.PlayLooping();
+                }
+                else if (!settingsForm.IsMusicEnabled && isMusicEnabled)
+                {
+                    backgroundMusic?.Stop();
+                }
+                
+                isMusicEnabled = settingsForm.IsMusicEnabled;
+                isJokerDialogueEnabled = settingsForm.IsJokerDialogueEnabled;
+                
+                // Apply starting health immediately if not in an active hand
+                if (!isInActiveHand && settingsForm.StartingHealth != startingHealth)
+                {
+                    startingHealth = settingsForm.StartingHealth;
+                    game = new Game(startingHealth);
+                    lblBalance.Text = $"Health: {game.GetHealth()} HP";
+                    MessageBox.Show($"Starting health updated to {startingHealth} HP. Game reset.", "Settings Updated");
+                }
+                else if (settingsForm.StartingHealth != startingHealth)
+                {
+                    startingHealth = settingsForm.StartingHealth;
+                }
             }
         }
 
@@ -332,13 +388,16 @@ namespace Blackjack
             MessageBox.Show(result);
 
             // Show joker taunt based on result
-            if (result.Contains("You win!"))
+            if (isJokerDialogueEnabled)
             {
-                ShowJokerTaunt();
-            }
-            else if (result.Contains("Dealer wins") || result.Contains("busted"))
-            {
-                ShowJokerLaugh();
+                if (result.Contains("You win!"))
+                {
+                    ShowJokerTaunt();
+                }
+                else if (result.Contains("Dealer wins") || result.Contains("busted"))
+                {
+                    ShowJokerLaugh();
+                }
             }
 
             game.StartNewRound();
@@ -359,16 +418,18 @@ namespace Blackjack
             if (game.GetHealth() <= 0)
             {
                 MessageBox.Show("Game Over! You're out of health.", "Game Over");
-                ShowJokerVictory();
+                if (isJokerDialogueEnabled)
+                {
+                    ShowJokerVictory();
+                }
                 btnPlaceBet.Enabled = false;
                 txtBetAmount.Enabled = false;
+                isInActiveHand = false;
             }
             else
             {
                 btnPlaceBet.Enabled = true;
-            }
-            {
-                btnPlaceBet.Enabled = true;
+                isInActiveHand = false;
             }
         }
 
@@ -382,7 +443,7 @@ namespace Blackjack
             }
 
             // Get all enabled buttons in order
-            List<Button> buttons = new List<Button> { btnPlaceBet, btnDeal, btnHit, btnStand }
+            List<Button> buttons = new List<Button> { btnSettings, btnPlaceBet, btnDeal, btnHit, btnStand }
                 .Where(b => b.Enabled)
                 .ToList();
 
@@ -484,6 +545,12 @@ namespace Blackjack
 
         private void PicJoker_Click(object? sender, EventArgs e)
         {
+            if (!isJokerDialogueEnabled)
+            {
+                MessageBox.Show("Joker dialogue is disabled in settings.", "Joker");
+                return;
+            }
+
             string[] jokerMessages = new string[]
             {
                 "You're playing with your life! Be careful!",
